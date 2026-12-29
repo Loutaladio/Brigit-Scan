@@ -203,7 +203,7 @@ class _AuthState extends State<AuthScreen> {
       PrimaryButton(label: signup ? 'Créer le compte' : 'Se connecter', onPressed: () { if (password.text.length < 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mot de passe doit contenir au moins 8 caractères.'))); } else { widget.onDone(); } }),
       const SizedBox(height: 12),
       TextButton(onPressed: () => setState(() => signup = !signup), child: Text(signup ? 'J’ai déjà un compte' : 'Créer un compte')),
-    ]))));
+    ])))));
   }
 
   Widget _field(String label, TextEditingController controller, IconData icon, {bool obscure = false}) {
@@ -252,20 +252,51 @@ class DroneSelection extends StatefulWidget {
 
 class _DroneSelectionState extends State<DroneSelection> {
   int selected = 1;
+
   @override
   Widget build(BuildContext context) {
     final drone = drones[selected];
-    return Scaffold(backgroundColor: cream, body: SafeArea(child: Column(children: [
-      ScreenHeader(title: 'Choose your drone', step: 1),
-      Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 22), children: [
-        Container(height: 180, decoration: BoxDecoration(color: const Color(0xFFE8E2D0), borderRadius: BorderRadius.circular(28)), child: const Center(child: Icon(Icons.flight, color: yellow, size: 76))),
-        const SizedBox(height: 16),
-        AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: Column(key: ValueKey(drone.name), children: [Text(drone.name, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: ink)), Text(drone.description, style: const TextStyle(color: muted)), const SizedBox(height: 12), Wrap(alignment: WrapAlignment.center, spacing: 6, children: [Chip(label: Text('${drone.endurance} min')), Chip(label: Text('${drone.speed} km/h')), Chip(label: Text('${drone.camera} MP'))])])),
-        const SizedBox(height: 20),
-        ...List.generate(drones.length, (i) => Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: selected == i ? forest : Colors.transparent, width: 2)), child: ListTile(onTap: () => setState(() => selected = i), leading: const Icon(Icons.flight, color: forest), title: Text(drones[i].name, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(drones[i].label), trailing: Radio<int>(value: i, groupValue: selected, onChanged: (value) => setState(() => selected = value ?? 1))))),
-      ])),
-      Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: PrimaryButton(label: 'Continue', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PreflightScreen(drone: drone, history: widget.history)))),
-    ])));
+    final cards = <Widget>[];
+    for (var i = 0; i < drones.length; i++) {
+      final item = drones[i];
+      cards.add(Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: selected == i ? forest : Colors.transparent, width: 2)),
+        child: ListTile(
+          onTap: () => setState(() => selected = i),
+          leading: const Icon(Icons.flight, color: forest),
+          title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(item.label),
+          trailing: Radio<int>(value: i, groupValue: selected, onChanged: (value) => setState(() => selected = value ?? 1)),
+        ),
+      ));
+    }
+
+    return Scaffold(
+      backgroundColor: cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const ScreenHeader(title: 'Choose your drone', step: 1),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                children: [
+                  Container(height: 180, decoration: BoxDecoration(color: const Color(0xFFE8E2D0), borderRadius: BorderRadius.circular(28)), child: const Center(child: Icon(Icons.flight, color: yellow, size: 76))),
+                  const SizedBox(height: 16),
+                  Text(drone.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: ink)),
+                  Text(drone.description, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+                  const SizedBox(height: 12),
+                  Wrap(alignment: WrapAlignment.center, spacing: 6, children: [Chip(label: Text('${drone.endurance} min')), Chip(label: Text('${drone.speed} km/h')), Chip(label: Text('${drone.camera} MP'))]),
+                  const SizedBox(height: 20),
+                  ...cards,
+                ],
+              ),
+            ),
+            Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: PrimaryButton(label: 'Continue', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PreflightScreen(drone: drone, history: widget.history))))),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -341,7 +372,21 @@ class _FlightState extends State<FlightScreen> {
   }
 
   Widget _statusCard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withOpacity(.94), borderRadius: BorderRadius.circular(20)), child: Column(children: [Row(children: [const Icon(Icons.circle, color: forest, size: 11), const SizedBox(width: 8), Expanded(child: Text('$phase · ${phase == 'Takeoff' ? 'Climbing $height m' : phase == 'Farm exploration' ? 'Flying over the farm' : 'North Wheat · ${progress.round()}%'}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${progress.round()}%')]), const SizedBox(height: 8), LinearProgressIndicator(value: progress / 100, color: forest, backgroundColor: mint)]));
-  Widget _viewSelector() => Row(children: ['Follow', 'Camera', 'Map'].map((name) => Expanded(child: GestureDetector(onTap: () => setState(() => view = name), child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: view == name ? forest : Colors.white70, borderRadius: BorderRadius.circular(12)), child: Text(name, textAlign: TextAlign.center, style: TextStyle(color: view == name ? Colors.white : ink, fontWeight: FontWeight.w700))))).toList());
+  Widget _viewSelector() {
+    final buttons = <Widget>[];
+    for (final name in ['Follow', 'Camera', 'Map']) {
+      buttons.add(Expanded(child: GestureDetector(
+        onTap: () => setState(() => view = name),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(color: view == name ? forest : Colors.white70, borderRadius: BorderRadius.circular(12)),
+          child: Text(name, textAlign: TextAlign.center, style: TextStyle(color: view == name ? Colors.white : ink, fontWeight: FontWeight.w700)),
+        ),
+      )));
+    }
+    return Row(children: buttons);
+  }
   Widget roundIcon(IconData icon) => Container(decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: IconButton(onPressed: () {}, icon: Icon(icon, color: forest)));
   Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withOpacity(.95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Battery'), _metric('${height}m', 'Height'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 12), if (phase == 'Crop scanning') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Takeoff' ? null : () {}, child: const Text('Fly myself'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Takeoff' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Land now')))])]));
   Widget _metric(String value, String label) => Column(children: [Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)), Text(label, style: const TextStyle(color: muted, fontSize: 10))]);
@@ -360,21 +405,67 @@ class ReportScreen extends StatelessWidget {
   final int unhealthy;
   final int other;
   const ReportScreen({super.key, required this.drone, required this.history, required this.pest, required this.unhealthy, required this.other});
-  @override Widget build(BuildContext context) { final record = FlightRecord(drone: drone.name, date: DateTime.now(), distance: 1240, battery: 48, pest: pest, unhealthy: unhealthy, other: other); return Scaffold(backgroundColor: cream, body: SafeArea(child: Padding(padding: const EdgeInsets.all(22), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)), const Text('Flight complete', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)), const Text('Votre mission a été enregistrée.', style: TextStyle(color: muted)), const SizedBox(height: 22), Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [_row('Drone', drone.name), _row('Durée', '01:24'), _row('Distance', '1.24 km'), _row('Batterie restante', '48%'), _row('Parcelle', 'North Wheat'), _row('Anomalies', '${record.alerts}')]))), const Spacer(), PrimaryButton(label: 'Retour à l’accueil', onPressed: () { history.insert(0, record); Navigator.popUntil(context, (route) => route.isFirst); })])))); }
+
+  @override
+  Widget build(BuildContext context) {
+    final record = FlightRecord(drone: drone.name, date: DateTime.now(), distance: 1240, battery: 48, pest: pest, unhealthy: unhealthy, other: other);
+    return Scaffold(
+      backgroundColor: cream,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            const Text('Flight complete', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)),
+            const Text('Votre mission a été enregistrée.', style: TextStyle(color: muted)),
+            const SizedBox(height: 22),
+            Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [_row('Drone', drone.name), _row('Durée', '01:24'), _row('Distance', '1.24 km'), _row('Batterie restante', '48%'), _row('Parcelle', 'North Wheat'), _row('Anomalies', '${record.alerts}')]))),
+            const Spacer(),
+            PrimaryButton(label: 'Retour à l’accueil', onPressed: () { history.insert(0, record); Navigator.popUntil(context, (route) => route.isFirst); }),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _row(String left, String right) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(left, style: const TextStyle(color: muted)), Text(right, style: const TextStyle(fontWeight: FontWeight.w800, color: ink))]));
 }
 
 class HistoryScreen extends StatelessWidget {
   final List<FlightRecord> history;
   const HistoryScreen({super.key, required this.history});
-  @override Widget build(BuildContext context) => Scaffold(backgroundColor: cream, appBar: AppBar(title: const Text('My flights')), body: history.isEmpty ? const Center(child: Text('Aucun vol enregistré.')) : ListView.builder(padding: const EdgeInsets.all(16), itemCount: history.length, itemBuilder: (_, index) { final item = history[index]; return Card(child: ListTile(leading: const Icon(Icons.flight, color: forest), title: Text(item.drone, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(DateFormat('dd MMM yyyy • HH:mm', 'fr_FR').format(item.date)), trailing: Text('${item.alerts} alertes', style: const TextStyle(color: red, fontWeight: FontWeight.w700))); }));
+
+  @override
+  Widget build(BuildContext context) {
+    if (history.isEmpty) return Scaffold(backgroundColor: cream, appBar: AppBar(title: const Text('My flights')), body: const Center(child: Text('Aucun vol enregistré.')));
+    return Scaffold(
+      backgroundColor: cream,
+      appBar: AppBar(title: const Text('My flights')),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: history.length,
+        itemBuilder: (_, index) {
+          final item = history[index];
+          return Card(child: ListTile(leading: const Icon(Icons.flight, color: forest), title: Text(item.drone, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(DateFormat('dd MMM yyyy • HH:mm', 'fr_FR').format(item.date)), trailing: Text('${item.alerts} alertes', style: const TextStyle(color: red, fontWeight: FontWeight.w700))));
+        },
+      ),
+    );
+  }
 }
 
 class ScreenHeader extends StatelessWidget {
   final String title;
   final int step;
   const ScreenHeader({super.key, required this.title, required this.step});
-  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 14), child: Row(children: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)), Expanded(child: Column(children: [Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: ink)), const SizedBox(height: 7), Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(4, (i) => Container(width: i == step - 1 ? 24 : 8, height: 6, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: i == step - 1 ? forest : Colors.black12, borderRadius: BorderRadius.circular(5))))])), const SizedBox(width: 48)]));
+
+  @override
+  Widget build(BuildContext context) {
+    final dots = <Widget>[];
+    for (var i = 0; i < 4; i++) {
+      dots.add(Container(width: i == step - 1 ? 24 : 8, height: 6, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: i == step - 1 ? forest : Colors.black12, borderRadius: BorderRadius.circular(5))));
+    }
+    return Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 14), child: Row(children: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)), Expanded(child: Column(children: [Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: ink)), const SizedBox(height: 7), Row(mainAxisAlignment: MainAxisAlignment.center, children: dots)])), const SizedBox(width: 48)]));
+  }
 }
 
 class PrimaryButton extends StatelessWidget {
