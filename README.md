@@ -1,21 +1,60 @@
 # Brigi+ Scan
 
-Application Flutter Android de simulation de vol de drone agricole, conforme au cahier des charges v2.0.
+Application Flutter Android de simulation de vol de drone agricole et de détection d’anomalies, réalisée pour le cahier des charges v2.0.
 
-## Lancer
+## Démarrage rapide sur Windows
 
-```bash
+Dans le dossier du projet :
+
+```powershell
+flutter create . --platforms=web,android
 flutter pub get
-flutter run --dart-define=FORCE_BIRTHDAY=true
+flutter analyze
+flutter run -d chrome --dart-define=FORCE_BIRTHDAY=true
 ```
 
-Sans `FORCE_BIRTHDAY`, l’annonce s’affiche automatiquement chaque 30 décembre. Le mode de démonstration permet de tester la séquence à tout moment.
+Le paramètre `FORCE_BIRTHDAY=true` affiche l’annonce anniversaire pour la démonstration, quelle que soit la date. Sans ce paramètre, l’annonce est prévue le 30 décembre.
 
-## Supabase
+## Générer l’APK Android
 
-1. Créer un projet gratuit Supabase.
-2. Exécuter `supabase/migrations/001_brigi_scan.sql` dans l’éditeur SQL.
-3. Ajouter les URL Supabase dans la configuration d’initialisation `Supabase.initialize` avant la remise finale.
-4. Les fichiers JSON dans `assets/data` servent de repli hors ligne.
+Un téléphone n’est pas nécessaire pour construire l’APK :
 
-Le prototype fourni inclut déjà le parcours de démonstration local : authentification d’interface, choix du drone, contrôle pré-vol séquencé, décollage, exploration, scan avec anomalies, caméra, télémétrie, atterrissage, rapport et historique.
+```powershell
+flutter build apk --release
+```
+
+Le fichier est généré dans :
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+## Supabase gratuit
+
+1. Créer un projet Supabase.
+2. Dans SQL Editor, exécuter `supabase/migrations/001_brigi_scan.sql`.
+3. Exécuter ensuite `supabase/seed.sql`.
+4. Configurer l’URL et la clé `anon` dans l’application avec des variables d’environnement. Ne jamais publier la clé `service_role`.
+
+Les fichiers JSON de `assets/data/` servent de données de repli hors ligne pour la démonstration.
+
+## Parcours démontrable
+
+Le dépôt contient le parcours local : Splash, annonce anniversaire, authentification d’interface, accueil, sélection des trois drones, contrôle Battery/Propellers/GPS, décollage, exploration, vue Camera, vue Map, télémétrie, scan de North Wheat, compteurs d’anomalies, atterrissage, rapport et historique.
+
+## Structure
+
+```text
+lib/main.dart                         Interface et simulation Flutter
+assets/data/drones.json                Catalogue local des drones
+assets/data/farm.json                  Configuration locale de la ferme
+assets/data/birthday_default.json      Repli local de l’annonce
+supabase/migrations/001_brigi_scan.sql Schéma PostgreSQL et RLS
+supabase/seed.sql                      Données initiales Supabase
+RAPPORT_TEST_ET_REMISE.md              Tests T-01 à T-28 et checklist
+LIVRABLES.md                           Instructions de remise
+```
+
+## Dépôt
+
+Le code source est disponible sur : https://github.com/Loutaladio/Brigit-Scan
