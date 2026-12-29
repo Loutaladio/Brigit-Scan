@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:uuid/uuid.dart';
 
 const forest = Color(0xFF2F6B4F);
 const mint = Color(0xFFE3F0E6);
@@ -22,9 +21,9 @@ const muted = Color(0xFF5F6B65);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const url = String.fromEnvironment('SUPABASE_URL');
-  const anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-  if (url.isNotEmpty && anonKey.isNotEmpty) {
-    await Supabase.initialize(url: url, anonKey: anonKey);
+  const publishableKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  if (url.isNotEmpty && publishableKey.isNotEmpty) {
+    await Supabase.initialize(url: url, publishableKey: publishableKey);
   }
   runApp(const BrigiScanApp());
 }
@@ -266,7 +265,7 @@ class _DroneSelectionState extends State<DroneSelection> {
           leading: const Icon(Icons.flight, color: forest),
           title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(item.label),
-          trailing: Radio<int>(value: i, groupValue: selected, onChanged: (value) => setState(() => selected = value ?? 1)),
+          trailing: Icon(selected == i ? Icons.radio_button_checked : Icons.radio_button_off, color: selected == i ? forest : muted),
         ),
       ));
     }
@@ -371,7 +370,7 @@ class _FlightState extends State<FlightScreen> {
     ])));
   }
 
-  Widget _statusCard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withOpacity(.94), borderRadius: BorderRadius.circular(20)), child: Column(children: [Row(children: [const Icon(Icons.circle, color: forest, size: 11), const SizedBox(width: 8), Expanded(child: Text('$phase · ${phase == 'Takeoff' ? 'Climbing $height m' : phase == 'Farm exploration' ? 'Flying over the farm' : 'North Wheat · ${progress.round()}%'}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${progress.round()}%')]), const SizedBox(height: 8), LinearProgressIndicator(value: progress / 100, color: forest, backgroundColor: mint)]));
+  Widget _statusCard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .94), borderRadius: BorderRadius.circular(20)), child: Column(children: [Row(children: [const Icon(Icons.circle, color: forest, size: 11), const SizedBox(width: 8), Expanded(child: Text('$phase · ${phase == 'Takeoff' ? 'Climbing $height m' : phase == 'Farm exploration' ? 'Flying over the farm' : 'North Wheat · ${progress.round()}%'}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${progress.round()}%')]), const SizedBox(height: 8), LinearProgressIndicator(value: progress / 100, color: forest, backgroundColor: mint)]));
   Widget _viewSelector() {
     final buttons = <Widget>[];
     for (final name in ['Follow', 'Camera', 'Map']) {
@@ -388,9 +387,9 @@ class _FlightState extends State<FlightScreen> {
     return Row(children: buttons);
   }
   Widget roundIcon(IconData icon) => Container(decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: IconButton(onPressed: () {}, icon: Icon(icon, color: forest)));
-  Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withOpacity(.95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Battery'), _metric('${height}m', 'Height'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 12), if (phase == 'Crop scanning') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Takeoff' ? null : () {}, child: const Text('Fly myself'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Takeoff' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Land now')))])]));
+  Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Battery'), _metric('${height}m', 'Height'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 12), if (phase == 'Crop scanning') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Takeoff' ? null : () {}, child: const Text('Fly myself'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Takeoff' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Land now')))])]));
   Widget _metric(String value, String label) => Column(children: [Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)), Text(label, style: const TextStyle(color: muted, fontSize: 10))]);
-  Widget _badge(Color color, int value) => Container(margin: const EdgeInsets.symmetric(horizontal: 4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: color.withOpacity(.15), borderRadius: BorderRadius.circular(18)), child: Text('$value', style: TextStyle(color: color, fontWeight: FontWeight.w900)));
+  Widget _badge(Color color, int value) => Container(margin: const EdgeInsets.symmetric(horizontal: 4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(18)), child: Text('$value', style: TextStyle(color: color, fontWeight: FontWeight.w900)));
 }
 
 class CameraOverlay extends StatelessWidget {
@@ -472,12 +471,12 @@ class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   const PrimaryButton({super.key, required this.label, required this.onPressed});
-  @override Widget build(BuildContext context) => SizedBox(width: double.infinity, height: 56, child: ElevatedButton(onPressed: onPressed, style: ElevatedButton.styleFrom(backgroundColor: forest, foregroundColor: Colors.white, disabledBackgroundColor: forest.withOpacity(.45), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))));
+  @override Widget build(BuildContext context) => SizedBox(width: double.infinity, height: 56, child: ElevatedButton(onPressed: onPressed, style: ElevatedButton.styleFrom(backgroundColor: forest, foregroundColor: Colors.white, disabledBackgroundColor: forest.withValues(alpha: .45), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))));
 }
 
 class FarmPainter extends CustomPainter {
   final bool scan;
   const FarmPainter({this.scan = false});
-  @override void paint(Canvas canvas, Size size) { final paint = Paint()..color = const Color(0xFFB8D28C); canvas.drawRect(Offset.zero & size, paint); paint.color = const Color(0xFFE3C98D); canvas.drawRect(Rect.fromLTWH(size.width * .16, size.height * .12, size.width * .65, size.height * .76), paint); for (var i = 0; i < 8; i++) { paint.color = i.isEven ? const Color(0xFFD6B968) : const Color(0xFFC8A958); canvas.drawRect(Rect.fromLTWH(size.width * (.18 + i * .075), size.height * .14, size.width * .035, size.height * .7), paint); } paint.color = const Color(0xFF78B9C8); canvas.drawOval(Rect.fromLTWH(size.width * .73, size.height * .54, size.width * .18, size.height * .16), paint); if (scan) { paint.color = cyan.withOpacity(.35); canvas.drawRect(Rect.fromLTWH(size.width * .2, size.height * .25, size.width * .5, size.height * .08), paint); paint.color = Colors.white; paint.style = PaintingStyle.stroke; paint.strokeWidth = 3; canvas.drawCircle(Offset(size.width * .45, size.height * .3), 15, paint); paint.style = PaintingStyle.fill; } }
+  @override void paint(Canvas canvas, Size size) { final paint = Paint()..color = const Color(0xFFB8D28C); canvas.drawRect(Offset.zero & size, paint); paint.color = const Color(0xFFE3C98D); canvas.drawRect(Rect.fromLTWH(size.width * .16, size.height * .12, size.width * .65, size.height * .76), paint); for (var i = 0; i < 8; i++) { paint.color = i.isEven ? const Color(0xFFD6B968) : const Color(0xFFC8A958); canvas.drawRect(Rect.fromLTWH(size.width * (.18 + i * .075), size.height * .14, size.width * .035, size.height * .7), paint); } paint.color = const Color(0xFF78B9C8); canvas.drawOval(Rect.fromLTWH(size.width * .73, size.height * .54, size.width * .18, size.height * .16), paint); if (scan) { paint.color = cyan.withValues(alpha: .35); canvas.drawRect(Rect.fromLTWH(size.width * .2, size.height * .25, size.width * .5, size.height * .08), paint); paint.color = Colors.white; paint.style = PaintingStyle.stroke; paint.strokeWidth = 3; canvas.drawCircle(Offset(size.width * .45, size.height * .3), 15, paint); paint.style = PaintingStyle.fill; } }
   @override bool shouldRepaint(covariant FarmPainter oldDelegate) => oldDelegate.scan != scan;
 }
