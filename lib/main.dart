@@ -34,15 +34,112 @@ class _BrigiScanAppState extends State<BrigiScanApp> {
   final history = <FlightRecord>[];
   @override Widget build(BuildContext context) => MaterialApp(debugShowCheckedModeBanner:false, title:'Brigi+ Scan', theme: ThemeData(useMaterial3:true, colorScheme: ColorScheme.fromSeed(seedColor:forest), textTheme: GoogleFonts.plusJakartaSansTextTheme()), darkTheme: ThemeData.dark(useMaterial3:true), themeMode: dark?ThemeMode.dark:ThemeMode.light, home: logged ? HomeScreen(toggleTheme:()=>setState(()=>dark=!dark), dark:dark, history:history) : SplashScreen(next: AuthScreen(onDone:(){ setState(()=>logged=true); }), onBirthday: BirthdayScreen(onDone:(){setState(()=>logged=true);}), showBirthday: const bool.fromEnvironment('FORCE_BIRTHDAY', defaultValue:false) || (DateTime.now().month==12 && DateTime.now().day==30))); }
 
-class SplashScreen extends StatefulWidget { final Widget next; final Widget onBirthday; final bool showBirthday; const SplashScreen({super.key,required this.next,required this.onBirthday,required this.showBirthday}); @override State<SplashScreen> createState()=>_SplashState(); }
-class _SplashState extends State<SplashScreen> with SingleTickerProviderStateMixin { late AnimationController c; @override void initState(){super.initState(); c=AnimationController(vsync:this,duration:const Duration(milliseconds:1300))..forward(); Timer(const Duration(milliseconds:1600),(){if(mounted)Navigator.pushReplacement(context,PageRouteBuilder(pageBuilder:(_,__,___)=>widget.showBirthday?widget.onBirthday:widget.next,transitionsBuilder:(_,a,__,child)=>FadeTransition(opacity:a,child:child)));});} @override void dispose(){c.dispose();super.dispose();} @override Widget build(BuildContext context)=>Scaffold(backgroundColor:forest,body:Center(child:ScaleTransition(scale:CurvedAnimation(parent:c,curve:Curves.elasticOut),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:92,height:92,decoration:BoxDecoration(color:yellow,borderRadius:BorderRadius.circular(28)),child:const Icon(Icons.flight_takeoff_rounded,size:52,color:forest)),const SizedBox(height:20),const Text('Brigi+ Scan',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:30)),const SizedBox(height:6),const Text('Precision agriculture, simplified.',style:TextStyle(color:Colors.white70))]))); }
+class SplashScreen extends StatefulWidget {
+  final Widget next;
+  final Widget onBirthday;
+  final bool showBirthday;
+  const SplashScreen({super.key, required this.next, required this.onBirthday, required this.showBirthday});
+  @override State<SplashScreen> createState() => _SplashState();
+}
 
-class BirthdayScreen extends StatefulWidget { final VoidCallback onDone; const BirthdayScreen({super.key,required this.onDone}); @override State<BirthdayScreen> createState()=>_BirthdayState(); }
-class _BirthdayState extends State<BirthdayScreen> with TickerProviderStateMixin { late AnimationController c; final random=math.Random(); @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(seconds:8))..repeat();} @override void dispose(){c.dispose();super.dispose();} @override Widget build(BuildContext context){final year=DateTime.now().year;return Scaffold(body:GestureDetector(onTap:(){},child:Stack(children:[Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[mint,sky,Color(0xFFB9E7D1)]))),...List.generate(18,(i)=>AnimatedBuilder(animation:c,builder:(_,__) {final x=(i*47.0)%MediaQuery.sizeOf(context).width; final y=MediaQuery.sizeOf(context).height-((c.value*MediaQuery.sizeOf(context).height+i*38)%MediaQuery.sizeOf(context).height);return Positioned(left:x,top:y,child:Icon(i%3==0?Icons.circle:Icons.auto_awesome,color:[yellow,forest,Colors.white][i%3],size:10+(i%4)*4));})),Positioned(right:18,top:52,child(TextButton(onPressed:widget.onDone,child:const Text('Skip',style:TextStyle(color:forest,fontWeight:FontWeight.w700)))),Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[AnimatedBuilder(animation:c,builder:(_,__)=>Transform.translate(offset:Offset(math.sin(c.value*math.pi*2)*10,0),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:66,height:52,decoration:BoxDecoration(color:yellow,borderRadius:BorderRadius.circular(20)),child:const Icon(Icons.flight,color:forest,size:34)),const SizedBox(width:10),Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),decoration:BoxDecoration(color:forest,borderRadius:BorderRadius.circular(14)),child:const Text('BRIGI+ SCAN',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))]))),const SizedBox(height:34),const Text('Joyeux anniversaire !',textAlign:TextAlign.center,style:TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:forest)),const SizedBox(height:16),ShaderMask(shaderCallback:(r)=>const LinearGradient(colors:[yellow,forest]).createShader(r),child:const Text('Monsieur Gaëtan MVIBUNDULU',textAlign:TextAlign.center,style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Colors.white))),const SizedBox(height:18),Text('30 décembre $year',style:const TextStyle(fontWeight:FontWeight.w700,color:forest)),const SizedBox(height:10),const Text('Toute l’équipe Brigi+ Scan vous souhaite une merveilleuse journée.',textAlign:TextAlign.center,style:TextStyle(color:forest,fontSize:15)),const SizedBox(height:34),ElevatedButton.icon(onPressed:widget.onDone,icon:const Icon(Icons.arrow_forward_rounded),label:const Text('Continue'),style:ElevatedButton.styleFrom(backgroundColor:forest,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(56),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))))])))])));}
+class _SplashState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController c;
+  @override void initState() {
+    super.initState();
+    c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..forward();
+    Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      Navigator.pushReplacement(context, PageRouteBuilder(
+        pageBuilder: (_, __, ___) => widget.showBirthday ? widget.onBirthday : widget.next,
+        transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+      ));
+    });
+  }
+  @override void dispose() { c.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(
+    backgroundColor: forest,
+    body: Center(child: ScaleTransition(
+      scale: CurvedAnimation(parent: c, curve: Curves.elasticOut),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 92, height: 92, decoration: BoxDecoration(color: yellow, borderRadius: BorderRadius.circular(28)), child: const Icon(Icons.flight_takeoff_rounded, size: 52, color: forest)),
+        const SizedBox(height: 20),
+        const Text('Brigi+ Scan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 30)),
+        const SizedBox(height: 6),
+        const Text('Precision agriculture, simplified.', style: TextStyle(color: Colors.white70)),
+      ]),
+    ));
+}
 
-class AuthScreen extends StatefulWidget { final VoidCallback onDone; const AuthScreen({super.key,required this.onDone}); @override State<AuthScreen> createState()=>_AuthState(); }
-class _AuthState extends State<AuthScreen>{bool signup=false; final email=TextEditingController(text:'etudiant@brigi.scan'),pass=TextEditingController(text:'password123'),name=TextEditingController(text:'Alexandre'); @override Widget build(BuildContext context)=>Scaffold(backgroundColor:cream,body:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(26),child:Column(children:[Container(width:70,height:70,decoration:BoxDecoration(color:mint,borderRadius:BorderRadius.circular(22)),child:const Icon(Icons.radar_rounded,color:forest,size:38)),const SizedBox(height:24),Text(signup?'Créer votre compte':'Bienvenue sur Brigi+ Scan',style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900,color:ink),textAlign:TextAlign.center),const SizedBox(height:8),Text(signup?'Rejoignez la nouvelle génération de précision agricole.':'Simulez, analysez, progressez.',style:const TextStyle(color:muted)),const SizedBox(height:30),if(signup)_field('Nom affiché',name,Icons.person_outline),_field('Adresse e-mail',email,Icons.mail_outline),_field('Mot de passe',pass,Icons.lock_outline,obscure:true),Align(alignment:Alignment.centerRight,child:TextButton(onPressed:(){},child:const Text('Mot de passe oublié ?'))),const SizedBox(height:10),ElevatedButton(onPressed:(){if(pass.text.length<8){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Le mot de passe doit contenir au moins 8 caractères.')));return;}widget.onDone();},style:ElevatedButton.styleFrom(backgroundColor:forest,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(56),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),child:Text(signup?'Créer le compte':'Se connecter')),const SizedBox(height:16),TextButton(onPressed:()=>setState(()=>signup=!signup),child:Text(signup?'J’ai déjà un compte':'Créer un compte'))]))));}
-Widget _field(String label,TextEditingController c,IconData i,{bool obscure=false})=>Padding(padding:const EdgeInsets.only(bottom:14),child:TextField(controller:c,obscureText:obscure,decoration:InputDecoration(labelText:label,prefixIcon:Icon(i),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))));}
+class BirthdayScreen extends StatefulWidget {
+  final VoidCallback onDone;
+  const BirthdayScreen({super.key, required this.onDone});
+  @override State<BirthdayScreen> createState() => _BirthdayState();
+}
+
+class _BirthdayState extends State<BirthdayScreen> with TickerProviderStateMixin {
+  late final AnimationController c;
+  @override void initState() { super.initState(); c = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat(); }
+  @override void dispose() { c.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) {
+    final year = DateTime.now().year;
+    return Scaffold(body: Stack(children: [
+      Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [mint, sky, Color(0xFFB9E7D1)]))),
+      ...List.generate(18, (i) => AnimatedBuilder(animation: c, builder: (_, __) {
+        final x = (i * 47.0) % MediaQuery.sizeOf(context).width;
+        final y = MediaQuery.sizeOf(context).height - ((c.value * MediaQuery.sizeOf(context).height + i * 38) % MediaQuery.sizeOf(context).height);
+        return Positioned(left: x, top: y, child: Icon(i % 3 == 0 ? Icons.circle : Icons.auto_awesome, color: [yellow, forest, Colors.white][i % 3], size: 10 + (i % 4) * 4));
+      })),
+      Positioned(right: 18, top: 52, child: TextButton(onPressed: widget.onDone, child: const Text('Skip', style: TextStyle(color: forest, fontWeight: FontWeight.w700)))),
+      Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        AnimatedBuilder(animation: c, builder: (_, __) => Transform.translate(offset: Offset(math.sin(c.value * math.pi * 2) * 10, 0), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(width: 66, height: 52, decoration: BoxDecoration(color: yellow, borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.flight, color: forest, size: 34)),
+          const SizedBox(width: 10),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), decoration: BoxDecoration(color: forest, borderRadius: BorderRadius.circular(14)), child: const Text('BRIGI+ SCAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+        ])),
+        const SizedBox(height: 34),
+        const Text('Joyeux anniversaire !', textAlign: TextAlign.center, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: forest)),
+        const SizedBox(height: 16),
+        const Text('Monsieur Gaëtan MVIBUNDULU', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: forest)),
+        const SizedBox(height: 18),
+        Text('30 décembre $year', style: const TextStyle(fontWeight: FontWeight.w700, color: forest)),
+        const SizedBox(height: 10),
+        const Text('Toute l’équipe Brigi+ Scan vous souhaite une merveilleuse journée.', textAlign: TextAlign.center, style: TextStyle(color: forest, fontSize: 15)),
+        const SizedBox(height: 34),
+        ElevatedButton.icon(onPressed: widget.onDone, icon: const Icon(Icons.arrow_forward_rounded), label: const Text('Continue'), style: ElevatedButton.styleFrom(backgroundColor: forest, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))))),
+      ]))),
+    ]));
+  }
+}
+
+class AuthScreen extends StatefulWidget {
+  final VoidCallback onDone;
+  const AuthScreen({super.key, required this.onDone});
+  @override State<AuthScreen> createState() => _AuthState();
+}
+
+class _AuthState extends State<AuthScreen> {
+  bool signup = false;
+  final email = TextEditingController(text: 'etudiant@brigi.scan');
+  final pass = TextEditingController(text: 'password123');
+  final name = TextEditingController(text: 'Alexandre');
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: cream, body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(26), child: Column(children: [
+    Container(width: 70, height: 70, decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(22)), child: const Icon(Icons.radar_rounded, color: forest, size: 38)),
+    const SizedBox(height: 24),
+    Text(signup ? 'Créer votre compte' : 'Bienvenue sur Brigi+ Scan', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: ink), textAlign: TextAlign.center),
+    const SizedBox(height: 8),
+    Text(signup ? 'Rejoignez la nouvelle génération de précision agricole.' : 'Simulez, analysez, progressez.', style: const TextStyle(color: muted)),
+    const SizedBox(height: 30),
+    if (signup) _field('Nom affiché', name, Icons.person_outline),
+    _field('Adresse e-mail', email, Icons.mail_outline),
+    _field('Mot de passe', pass, Icons.lock_outline, obscure: true),
+    Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () {}, child: const Text('Mot de passe oublié ?'))),
+    const SizedBox(height: 10),
+    ElevatedButton(onPressed: () { if (pass.text.length < 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mot de passe doit contenir au moins 8 caractères.'))); return; } widget.onDone(); }, style: ElevatedButton.styleFrom(backgroundColor: forest, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(signup ? 'Créer le compte' : 'Se connecter')),
+    const SizedBox(height: 16),
+    TextButton(onPressed: () => setState(() => signup = !signup), child: Text(signup ? 'J’ai déjà un compte' : 'Créer un compte')),
+  ]))));
+  Widget _field(String label, TextEditingController controller, IconData icon, {bool obscure = false}) => Padding(padding: const EdgeInsets.only(bottom: 14), child: TextField(controller: controller, obscureText: obscure, decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none))));
+}
 
 class HomeScreen extends StatefulWidget { final VoidCallback toggleTheme; final bool dark; final List<FlightRecord> history; const HomeScreen({super.key,required this.toggleTheme,required this.dark,required this.history}); @override State<HomeScreen> createState()=>_HomeState(); }
 class _HomeState extends State<HomeScreen>{@override Widget build(BuildContext context)=>Scaffold(backgroundColor:Theme.of(context).scaffoldBackgroundColor,body:SafeArea(child:CustomScrollView(slivers:[SliverPadding(padding:const EdgeInsets.fromLTRB(22,22,22,32),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Bonjour, Alexandre',style:TextStyle(color:Theme.of(context).colorScheme.onSurfaceVariant)),const SizedBox(height:4),const Text('Prêt à décoller ?',style:TextStyle(fontSize:28,fontWeight:FontWeight.w900))]),Row(children:[IconButton(onPressed:widget.toggleTheme,icon:Icon(widget.dark?Icons.light_mode:Icons.dark_mode)),CircleAvatar(backgroundColor:mint,child:const Icon(Icons.person,color:forest))])]),const SizedBox(height:24),Container(height:178,decoration:BoxDecoration(gradient:const LinearGradient(colors:[forest,Color(0xFF4E8D6B)]),borderRadius:BorderRadius.circular(28)),child:Stack(children:[const Positioned(right:22,top:22,child:Icon(Icons.radar_rounded,color:Colors.white24,size:120)),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('MISSION CONTROL',style:TextStyle(color:yellow,fontWeight:FontWeight.w800,letterSpacing:1.4)),const SizedBox(height:10),const Text('Surveillez vos cultures\nen toute confiance.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w800)),const Spacer(),FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DroneSelection(history:widget.history))),icon:const Icon(Icons.add),label:const Text('New flight'),style:FilledButton.styleFrom(backgroundColor:yellow,foregroundColor:ink))]))),const SizedBox(height:24),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Aperçu',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18)),Text('${widget.history.length} vol(s)',style:const TextStyle(color:muted))]),const SizedBox(height:12)])),SliverToBoxAdapter(child:Row(children:[Expanded(child:_stat(Icons.flight_takeoff,'Vols',widget.history.length.toString())),const SizedBox(width:12),Expanded(child:_stat(Icons.warning_amber,'Alertes',widget.history.fold(0,(s,f)=>s+f.alerts).toString())),const SizedBox(width:12),Expanded(child:_stat(Icons.cloud_done,'Sync','OK'))])),SliverPadding(padding:const EdgeInsets.only(top:25),sliver:SliverToBoxAdapter(child:Card(margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22)),child:ListTile(contentPadding:const EdgeInsets.all(16),leading:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:mint,borderRadius:BorderRadius.circular(16)),child:const Icon(Icons.history,color:forest)),title:const Text('My flights',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Consultez vos rapports et vos scans'),trailing:const Icon(Icons.arrow_forward_ios_rounded,size:16),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>HistoryScreen(history:widget.history))))))])));}
