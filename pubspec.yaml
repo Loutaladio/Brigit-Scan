@@ -1,0 +1,32 @@
+name: brigi_scan
+description: Brigi+ Scan — simulateur de vol agricole et détection d'anomalies.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  supabase_flutter: ^2.8.0
+  shared_preferences: ^2.3.3
+  connectivity_plus: ^6.1.0
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  uuid: ^4.5.1
+  google_fonts: ^6.2.1
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/drones.json
+    - assets/data/farm.json
+    - assets/data/birthday_default.json
