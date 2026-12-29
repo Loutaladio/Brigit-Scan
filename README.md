@@ -34,7 +34,13 @@ build/app/outputs/flutter-apk/app-release.apk
 1. Créer un projet Supabase.
 2. Dans SQL Editor, exécuter `supabase/migrations/001_brigi_scan.sql`.
 3. Exécuter ensuite `supabase/seed.sql`.
-4. Configurer l’URL et la clé `anon` dans l’application avec des variables d’environnement. Ne jamais publier la clé `service_role`.
+4. L’URL du projet est `https://kxumghzokxmliuqasvtx.supabase.co`.
+5. Récupérer la clé publique `anon` dans Supabase > Project Settings > API. Ne jamais publier la clé `service_role`.
+6. Lancer l’application avec les variables ci-dessous :
+
+```powershell
+flutter run -d chrome --dart-define=SUPABASE_URL=https://kxumghzokxmliuqasvtx.supabase.co --dart-define=SUPABASE_ANON_KEY=TA_CLE_ANON --dart-define=FORCE_BIRTHDAY=true
+```
 
 Les fichiers JSON de `assets/data/` servent de données de repli hors ligne pour la démonstration.
 

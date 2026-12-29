@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,7 +11,15 @@ const yellow = Color(0xFFF2B01E), sky = Color(0xFF8FD0F0), cyan = Color(0xFF3CCF
 const red = Color(0xFFD64545), orange = Color(0xFFF0A03A), violet = Color(0xFF8B6FD6);
 const ink = Color(0xFF1F2A24), muted = Color(0xFF5F6B65);
 
-void main() => runApp(const BrigiScanApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
+    await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  }
+  runApp(const BrigiScanApp());
+}
 
 class Drone {
   final String id, name, label, description; final int endurance, speed, camera, rotors;
