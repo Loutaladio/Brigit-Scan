@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 const forest = Color(0xFF2F6B4F);
 const mint = Color(0xFFE3F0E6);
@@ -18,14 +19,15 @@ const orange = Color(0xFFF0A03A);
 const violet = Color(0xFF8B6FD6);
 const ink = Color(0xFF1F2A24);
 const muted = Color(0xFF5F6B65);
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const supabasePublishableKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const supabaseConfigured = supabaseUrl != '' && supabasePublishableKey != '';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR');
-  const url = String.fromEnvironment('SUPABASE_URL');
-  const publishableKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-  if (url.isNotEmpty && publishableKey.isNotEmpty) {
-    await Supabase.initialize(url: url, publishableKey: publishableKey);
+  if (supabaseConfigured) {
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
   }
   runApp(const BrigiScanApp());
 }
@@ -78,6 +80,14 @@ class _BrigiScanAppState extends State<BrigiScanApp> {
   bool logged = false;
   bool dark = false;
   final history = <FlightRecord>[];
+
+  @override
+  void initState() {
+    super.initState();
+    if (supabaseConfigured) {
+      logged = Supabase.instance.client.auth.currentSession != null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -197,6 +207,45 @@ class _AuthState extends State<AuthScreen> {
   final email = TextEditingController(text: 'etudiant@brigi.scan');
   final password = TextEditingController(text: 'password123');
   bool signup = false;
+  bool busy = false;
+
+  Future<void> _submit() async {
+    final address = email.text.trim();
+    final secret = password.text;
+    if (address.isEmpty || !address.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saisissez une adresse e-mail valide.')));
+      return;
+    }
+    if (secret.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mot de passe doit contenir au moins 8 caractères.')));
+      return;
+    }
+    if (!supabaseConfigured) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Supabase n’est pas configuré. Relancez avec les deux paramètres --dart-define.')));
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      final auth = Supabase.instance.client.auth;
+      if (signup) {
+        final response = await auth.signUp(email: address, password: secret, data: {'display_name': address.split('@').first});
+        if (response.session == null) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Compte créé. Vérifiez votre e-mail avant de vous connecter.')));
+        } else {
+          _finish();
+        }
+      } else {
+        await auth.signInWithPassword(email: address, password: secret);
+        _finish();
+      }
+    } on AuthException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Connexion impossible. Vérifiez Supabase et votre réseau.')));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   void _finish() {
     widget.onDone();
@@ -215,7 +264,7 @@ class _AuthState extends State<AuthScreen> {
       _field('Adresse e-mail', email, Icons.mail_outline),
       _field('Mot de passe', password, Icons.lock_outline, obscure: true),
       const SizedBox(height: 10),
-      PrimaryButton(label: signup ? 'Créer le compte' : 'Se connecter', onPressed: () { if (password.text.length < 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mot de passe doit contenir au moins 8 caractères.'))); } else { _finish(); } }),
+      PrimaryButton(label: busy ? 'Connexion…' : (signup ? 'Créer le compte' : 'Se connecter'), onPressed: busy ? null : _submit),
       const SizedBox(height: 12),
       TextButton(onPressed: () => setState(() => signup = !signup), child: Text(signup ? 'J’ai déjà un compte' : 'Créer un compte')),
     ])))));
@@ -380,10 +429,36 @@ class _FlightState extends State<FlightScreen> {
     });
   }
 
-  void _land() {
+  Future<void> _land() async {
     if (!mounted || saved) return;
     saved = true;
-    widget.history.insert(0, FlightRecord(drone: widget.drone.name, date: DateTime.now(), distance: 1240, battery: battery, pest: pest, unhealthy: unhealthy, other: other));
+    final finishedAt = DateTime.now();
+    final record = FlightRecord(drone: widget.drone.name, date: finishedAt, distance: 1240, battery: battery, pest: pest, unhealthy: unhealthy, other: other);
+    widget.history.insert(0, record);
+    if (supabaseConfigured && Supabase.instance.client.auth.currentUser != null) {
+      try {
+        final flightId = const Uuid().v4();
+        final userId = Supabase.instance.client.auth.currentUser!.id;
+        await Supabase.instance.client.from('flights').insert({
+          'id': flightId,
+          'user_id': userId,
+          'started_at': finishedAt.subtract(const Duration(minutes: 1, seconds: 24)).toIso8601String(),
+          'ended_at': finishedAt.toIso8601String(),
+          'duration_s': 84,
+          'distance_m': record.distance,
+          'battery_start': 64,
+          'battery_end': record.battery,
+          'status': 'completed',
+        });
+        final detections = <Map<String, dynamic>>[];
+        if (pest > 0) detections.add({'flight_id': flightId, 'type': 'pest', 'field_name': 'Blé Nord', 'position': {'x': .42, 'y': .36}});
+        if (unhealthy > 0) detections.add({'flight_id': flightId, 'type': 'unhealthy', 'field_name': 'Blé Nord', 'position': {'x': .61, 'y': .52}});
+        if (other > 0) detections.add({'flight_id': flightId, 'type': 'other', 'field_name': 'Blé Nord', 'position': {'x': .72, 'y': .68}});
+        if (detections.isNotEmpty) await Supabase.instance.client.from('detections').insert(detections);
+      } catch (_) {
+        // Le vol reste visible localement si la synchronisation réseau échoue.
+      }
+    }
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(drone: widget.drone, history: widget.history, pest: pest, unhealthy: unhealthy, other: other)));
   }
   @override void dispose() { timer?.cancel(); super.dispose(); }
