@@ -98,7 +98,7 @@ class _BrigiScanAppState extends State<BrigiScanApp> {
       darkTheme: ThemeData.dark(useMaterial3: true),
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       home: logged
-          ? HomeScreen(history: history, dark: dark, onTheme: () => setState(() => dark = !dark))
+          ? HomeScreen(history: history, dark: dark, onTheme: () => setState(() => dark = !dark), onLogout: () async { if (supabaseConfigured) await Supabase.instance.client.auth.signOut(); if (mounted) setState(() => logged = false); })
           : SplashScreen(onFinished: () => setState(() => logged = true)),
     );
   }
@@ -279,14 +279,15 @@ class HomeScreen extends StatelessWidget {
   final List<FlightRecord> history;
   final bool dark;
   final VoidCallback onTheme;
-  const HomeScreen({super.key, required this.history, required this.dark, required this.onTheme});
+  final VoidCallback onLogout;
+  const HomeScreen({super.key, required this.history, required this.dark, required this.onTheme, required this.onLogout});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(body: SafeArea(child: ListView(padding: const EdgeInsets.all(22), children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Bonjour, pilote', style: TextStyle(color: muted)), SizedBox(height: 4), Text('Prêt à décoller ?', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900))]),
-        Row(children: [IconButton(onPressed: onTheme, icon: Icon(dark ? Icons.light_mode : Icons.dark_mode)), const CircleAvatar(backgroundColor: mint, child: Icon(Icons.person, color: forest))]),
+        Row(children: [IconButton(onPressed: onTheme, icon: Icon(dark ? Icons.light_mode : Icons.dark_mode)), IconButton(onPressed: onLogout, tooltip: 'Se déconnecter', icon: const Icon(Icons.logout)), const CircleAvatar(backgroundColor: mint, child: Icon(Icons.person, color: forest))]),
       ]),
       const SizedBox(height: 24),
       Container(height: 180, padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(colors: [forest, Color(0xFF4E8D6B)]), borderRadius: BorderRadius.circular(28)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -413,6 +414,7 @@ class _FlightState extends State<FlightScreen> {
   int unhealthy = 0;
   int other = 0;
   bool saved = false;
+  String? syncError;
 
   @override
   void initState() {
@@ -455,11 +457,12 @@ class _FlightState extends State<FlightScreen> {
         if (unhealthy > 0) detections.add({'flight_id': flightId, 'type': 'unhealthy', 'field_name': 'Blé Nord', 'position': {'x': .61, 'y': .52}});
         if (other > 0) detections.add({'flight_id': flightId, 'type': 'other', 'field_name': 'Blé Nord', 'position': {'x': .72, 'y': .68}});
         if (detections.isNotEmpty) await Supabase.instance.client.from('detections').insert(detections);
-      } catch (_) {
-        // Le vol reste visible localement si la synchronisation réseau échoue.
+      } catch (error) {
+        syncError = error.toString();
+        debugPrint('Synchronisation Supabase impossible: $error');
       }
     }
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(drone: widget.drone, history: widget.history, pest: pest, unhealthy: unhealthy, other: other)));
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(drone: widget.drone, history: widget.history, pest: pest, unhealthy: unhealthy, other: other, syncError: syncError)));
   }
   @override void dispose() { timer?.cancel(); super.dispose(); }
 
@@ -557,7 +560,8 @@ class ReportScreen extends StatelessWidget {
   final int pest;
   final int unhealthy;
   final int other;
-  const ReportScreen({super.key, required this.drone, required this.history, required this.pest, required this.unhealthy, required this.other});
+  final String? syncError;
+  const ReportScreen({super.key, required this.drone, required this.history, required this.pest, required this.unhealthy, required this.other, this.syncError});
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +575,7 @@ class ReportScreen extends StatelessWidget {
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
             const Text('Vol terminé', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)),
             const Text('Votre mission a été enregistrée.', style: TextStyle(color: muted)),
+            if (syncError != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Synchronisation en attente : $syncError', style: const TextStyle(color: red, fontSize: 12))),
             const SizedBox(height: 22),
             Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [_row('Drone', drone.name), _row('Durée', '01:24'), _row('Distance', '1.24 km'), _row('Batterie restante', '48%'), _row('Parcelle', 'Blé Nord'), _row('Anomalies', '${record.alerts}')]))),
             const Spacer(),
