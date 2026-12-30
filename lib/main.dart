@@ -236,7 +236,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(body: SafeArea(child: ListView(padding: const EdgeInsets.all(22), children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Bonjour, Alexandre', style: TextStyle(color: muted)), SizedBox(height: 4), Text('Prêt à décoller ?', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900))]),
+        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Bonjour, pilote', style: TextStyle(color: muted)), SizedBox(height: 4), Text('Prêt à décoller ?', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900))]),
         Row(children: [IconButton(onPressed: onTheme, icon: Icon(dark ? Icons.light_mode : Icons.dark_mode)), const CircleAvatar(backgroundColor: mint, child: Icon(Icons.person, color: forest))]),
       ]),
       const SizedBox(height: 24),
@@ -387,6 +387,7 @@ class _FlightState extends State<FlightScreen> {
     return Scaffold(body: SafeArea(child: Stack(children: [
       Positioned.fill(child: CustomPaint(painter: FarmPainter(scan: phase == 'Scan des cultures'))),
       Positioned.fill(child: Opacity(opacity: .34, child: Image.asset('assets/images/farm_aerial_scan.jpg', fit: BoxFit.cover))),
+      Positioned.fill(child: CustomPaint(painter: DronePainter(progress: progress, phase: phase))),
       if (view == 'Caméra') const Positioned.fill(child: CameraOverlay()),
       Positioned(top: 16, left: 16, right: 16, child: Column(children: [_statusCard(), const SizedBox(height: 10), _viewSelector()])),
       Positioned(right: 14, top: 180, child: Column(children: [roundIcon(Icons.add), const SizedBox(height: 8), roundIcon(Icons.remove)])),
@@ -419,6 +420,54 @@ class _FlightState extends State<FlightScreen> {
 class CameraOverlay extends StatelessWidget {
   const CameraOverlay({super.key});
   @override Widget build(BuildContext context) => IgnorePointer(child: Container(margin: const EdgeInsets.all(38), decoration: BoxDecoration(border: Border.all(color: Colors.white54, width: 2)), child: const Center(child: Text('ENREG 00:19   1.0×   INCLINAISON −32°\nTHERMIQUE + MULTISPECTRAL', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontFamily: 'monospace')))));
+}
+
+class DronePainter extends CustomPainter {
+  final double progress;
+  final String phase;
+  const DronePainter({required this.progress, required this.phase});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = (progress / 100).clamp(0.0, 1.0);
+    final phaseIndex = phase == 'Décollage' ? 0 : phase == 'Exploration de la ferme' ? 1 : 2;
+    final direction = phaseIndex.isEven ? t : 1 - t;
+    final x = size.width * (.22 + direction * .56);
+    final y = size.height * (.24 + .10 * math.sin(t * math.pi * 2) + phaseIndex * .12);
+    final center = Offset(x, y);
+
+    final glow = Paint()..color = cyan.withValues(alpha: .16);
+    canvas.drawCircle(center, 42, glow);
+    if (phase == 'Scan des cultures') {
+      final beam = Paint()..color = cyan.withValues(alpha: .22);
+      canvas.drawRect(Rect.fromCenter(center: Offset(x, y + 96), width: 78, height: 185), beam);
+      final scanLine = Paint()..color = Colors.white.withValues(alpha: .8)..strokeWidth = 2;
+      canvas.drawLine(Offset(x - 40, y + 55), Offset(x + 40, y + 55), scanLine);
+    }
+
+    final arm = Paint()..color = const Color(0xFF25352E)..strokeWidth = 5..strokeCap = StrokeCap.round;
+    final body = Paint()..color = const Color(0xFFE8F1EA);
+    final accent = Paint()..color = yellow;
+    final rotor = Paint()..color = Colors.white.withValues(alpha: .85)..style = PaintingStyle.stroke..strokeWidth = 2;
+    final rotors = [
+      center.translate(-29, -18),
+      center.translate(29, -18),
+      center.translate(-29, 18),
+      center.translate(29, 18),
+    ];
+    canvas.drawLine(rotors[0], rotors[3], arm);
+    canvas.drawLine(rotors[1], rotors[2], arm);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: center, width: 38, height: 22), const Radius.circular(8)), body);
+    canvas.drawCircle(center.translate(0, 2), 5, accent);
+    for (final rotorCenter in rotors) {
+      canvas.drawCircle(rotorCenter, 10, rotor);
+      canvas.drawLine(rotorCenter.translate(-8, 0), rotorCenter.translate(8, 0), rotor);
+      canvas.drawLine(rotorCenter.translate(0, -8), rotorCenter.translate(0, 8), rotor);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant DronePainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.phase != phase;
 }
 
 class ReportScreen extends StatelessWidget {
