@@ -27,6 +27,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/
     - assets/data/drones.json
     - assets/data/farm.json
     - assets/data/birthday_default.json

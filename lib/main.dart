@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,6 +21,7 @@ const muted = Color(0xFF5F6B65);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('fr_FR');
   const url = String.fromEnvironment('SUPABASE_URL');
   const publishableKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   if (url.isNotEmpty && publishableKey.isNotEmpty) {
@@ -49,9 +51,9 @@ class Drone {
 }
 
 const drones = <Drone>[
-  Drone(name: 'Sparrow S4', label: 'Light', description: 'Agile et précis pour les petites parcelles.', endurance: 28, speed: 42, camera: 24, rotors: 4),
-  Drone(name: 'Kestrel H6', label: 'Balanced', description: 'Six rotors and a multispectral eye', endurance: 38, speed: 64, camera: 48, rotors: 6),
-  Drone(name: 'Condor X8', label: 'Big farms', description: 'Maps whole farms in one go', endurance: 45, speed: 50, camera: 61, rotors: 8),
+  Drone(name: 'Sparrow S4', label: 'Léger', description: 'Agile et précis pour les petites parcelles.', endurance: 28, speed: 42, camera: 24, rotors: 4),
+  Drone(name: 'Kestrel H6', label: 'Polyvalent', description: 'Six rotors et une caméra multispectrale', endurance: 38, speed: 64, camera: 48, rotors: 6),
+  Drone(name: 'Condor X8', label: 'Grandes fermes', description: 'Cartographie toute la ferme en un seul vol', endurance: 45, speed: 50, camera: 61, rotors: 8),
 ];
 
 class FlightRecord {
@@ -131,7 +133,7 @@ class _SplashState extends State<SplashScreen> with SingleTickerProviderStateMix
             const SizedBox(height: 20),
             const Text('Brigi+ Scan', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('Precision agriculture, simplified.', style: TextStyle(color: Colors.white70)),
+            const Text('Agriculture de précision, simplifiée.', style: TextStyle(color: Colors.white70)),
           ]),
         ),
       ),
@@ -178,7 +180,7 @@ class _BirthdayState extends State<BirthdayScreen> with SingleTickerProviderStat
           const SizedBox(height: 10),
           const Text('Toute l’équipe Brigi+ Scan vous souhaite une merveilleuse journée.', textAlign: TextAlign.center, style: TextStyle(color: forest)),
           const SizedBox(height: 34),
-          PrimaryButton(label: 'Continue', onPressed: _finish),
+          PrimaryButton(label: 'Continuer', onPressed: _finish),
         ]))),
       ]),
     );
@@ -239,16 +241,16 @@ class HomeScreen extends StatelessWidget {
       ]),
       const SizedBox(height: 24),
       Container(height: 180, padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(colors: [forest, Color(0xFF4E8D6B)]), borderRadius: BorderRadius.circular(28)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('MISSION CONTROL', style: TextStyle(color: yellow, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        const Text('CENTRE DE MISSION', style: TextStyle(color: yellow, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
         const SizedBox(height: 10),
         const Text('Surveillez vos cultures\nen toute confiance.', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
         const Spacer(),
-        FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DroneSelection(history: history))), icon: const Icon(Icons.add), label: const Text('New flight'), style: FilledButton.styleFrom(backgroundColor: yellow, foregroundColor: ink)),
+        FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DroneSelection(history: history))), icon: const Icon(Icons.add), label: const Text('Nouveau vol'), style: FilledButton.styleFrom(backgroundColor: yellow, foregroundColor: ink)),
       ])),
       const SizedBox(height: 24),
-      Row(children: [_stat(context, Icons.flight_takeoff, 'Vols', '${history.length}'), const SizedBox(width: 10), _stat(context, Icons.warning_amber, 'Alertes', '${history.fold<int>(0, (total, f) => total + f.alerts)}'), const SizedBox(width: 10), _stat(context, Icons.cloud_done, 'Sync', 'OK')]),
+      Row(children: [_stat(context, Icons.flight_takeoff, 'Vols', '${history.length}'), const SizedBox(width: 10), _stat(context, Icons.warning_amber, 'Alertes', '${history.fold<int>(0, (total, f) => total + f.alerts)}'), const SizedBox(width: 10), _stat(context, Icons.cloud_done, 'Synchronisation', 'OK')]),
       const SizedBox(height: 24),
-      Card(child: ListTile(leading: const Icon(Icons.history, color: forest), title: const Text('My flights', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: const Text('Consultez vos rapports et vos scans'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HistoryScreen(history: history))))),
+      Card(child: ListTile(leading: const Icon(Icons.history, color: forest), title: const Text('Mes vols', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: const Text('Consultez vos rapports et vos scans'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HistoryScreen(history: history))))),
     ])));
   }
 
@@ -265,6 +267,13 @@ class DroneSelection extends StatefulWidget {
 
 class _DroneSelectionState extends State<DroneSelection> {
   int selected = 1;
+
+  String _droneAsset(Drone drone) {
+    if (drone.name == 'Sparrow S4') return 'assets/images/drone_sparrow.png';
+    if (drone.name == 'Condor X8') return 'assets/images/drone_condor.png';
+    return 'assets/images/drone_kestrel.png';
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -289,12 +298,12 @@ class _DroneSelectionState extends State<DroneSelection> {
       body: SafeArea(
         child: Column(
           children: [
-            const ScreenHeader(title: 'Choose your drone', step: 1),
+            const ScreenHeader(title: 'Choisir votre drone', step: 1),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 children: [
-                  Container(height: 180, decoration: BoxDecoration(color: const Color(0xFFE8E2D0), borderRadius: BorderRadius.circular(28)), child: const Center(child: Icon(Icons.flight, color: yellow, size: 76))),
+                  Container(height: 210, decoration: BoxDecoration(color: const Color(0xFFE8E2D0), borderRadius: BorderRadius.circular(28)), child: ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.asset(_droneAsset(drone), fit: BoxFit.contain))),
                   const SizedBox(height: 16),
                   Text(drone.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: ink)),
                   Text(drone.description, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
@@ -305,7 +314,7 @@ class _DroneSelectionState extends State<DroneSelection> {
                 ],
               ),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: PrimaryButton(label: 'Continue', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PreflightScreen(drone: drone, history: widget.history))))),
+            Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: PrimaryButton(label: 'Continuer', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PreflightScreen(drone: drone, history: widget.history))))),
           ],
         ),
       ),
@@ -324,13 +333,13 @@ class _PreflightState extends State<PreflightScreen> {
   int done = 0;
   @override void initState() { super.initState(); Timer.periodic(const Duration(milliseconds: 700), (timer) { if (!mounted || done >= 3) { timer.cancel(); return; } setState(() => done++); }); }
   @override Widget build(BuildContext context) => Scaffold(backgroundColor: cream, body: SafeArea(child: Column(children: [
-    ScreenHeader(title: 'Pre-flight check', step: 2),
+    ScreenHeader(title: 'Vérification avant décollage', step: 2),
     Expanded(child: ListView(padding: const EdgeInsets.all(22), children: [
       Container(height: 170, decoration: BoxDecoration(color: const Color(0xFFD9D9CD), borderRadius: BorderRadius.circular(26)), child: const Center(child: Icon(Icons.flight, color: yellow, size: 70))),
       const SizedBox(height: 20),
-      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [_check('Battery', '64% • 29 min estimated', done > 0), _check('Propellers', done > 1 ? '${widget.drone.rotors} rotors spinning smoothly' : 'Testing rotors', done > 1), _check('GPS', done > 2 ? 'GPS locked • 18 satellites' : 'Searching…', done > 2)]))),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [_check('Batterie', '64% • 29 min estimées', done > 0), _check('Hélices', done > 1 ? '${widget.drone.rotors} rotors en rotation normale' : 'Test des hélices', done > 1), _check('GPS', done > 2 ? 'GPS verrouillé • 18 satellites' : 'Recherche en cours…', done > 2)]))),
     ])),
-    Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: PrimaryButton(label: done >= 3 ? 'Takeoff' : 'Checking…', onPressed: done >= 3 ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => FlightScreen(drone: widget.drone, history: widget.history))) : null)),
+    Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 18), child: PrimaryButton(label: done >= 3 ? 'Décollage' : 'Vérification…', onPressed: done >= 3 ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => FlightScreen(drone: widget.drone, history: widget.history))) : null)),
   ])));
 
   Widget _check(String title, String subtitle, bool complete) => ListTile(leading: Icon(complete ? Icons.check_circle : Icons.sync, color: complete ? forest : yellow), title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(subtitle));
@@ -346,8 +355,8 @@ class FlightScreen extends StatefulWidget {
 class _FlightState extends State<FlightScreen> {
   Timer? timer;
   double progress = 0;
-  String phase = 'Takeoff';
-  String view = 'Follow';
+  String phase = 'Décollage';
+  String view = 'Suivi';
   int battery = 64;
   int height = 0;
   int speed = 0;
@@ -362,10 +371,10 @@ class _FlightState extends State<FlightScreen> {
       if (!mounted) return;
       setState(() {
         progress += 0.8;
-        if (phase == 'Takeoff') { height = (18 * progress / 100).round(); speed = (9 * progress / 100).round(); if (progress >= 100) { phase = 'Farm exploration'; progress = 0; } }
-        else if (phase == 'Farm exploration') { height = 12 + (progress / 18).round(); speed = 12 + (progress / 4).round(); if (progress >= 100) { phase = 'Crop scanning'; progress = 0; } }
+        if (phase == 'Décollage') { height = (18 * progress / 100).round(); speed = (9 * progress / 100).round(); if (progress >= 100) { phase = 'Exploration de la ferme'; progress = 0; } }
+        else if (phase == 'Exploration de la ferme') { height = 12 + (progress / 18).round(); speed = 12 + (progress / 4).round(); if (progress >= 100) { phase = 'Scan des cultures'; progress = 0; } }
         else { height = 12; speed = 17; if (progress > 30) pest = 1; if (progress > 60) unhealthy = 1; if (progress > 85) other = 1; if (progress >= 100) { timer?.cancel(); _land(); } }
-        if (battery > 10 && phase != 'Crop scanning') battery--;
+        if (battery > 10 && phase != 'Scan des cultures') battery--;
       });
     });
   }
@@ -376,18 +385,19 @@ class _FlightState extends State<FlightScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(body: SafeArea(child: Stack(children: [
-      Positioned.fill(child: CustomPaint(painter: FarmPainter(scan: phase == 'Crop scanning'))),
-      if (view == 'Camera') const Positioned.fill(child: CameraOverlay()),
+      Positioned.fill(child: CustomPaint(painter: FarmPainter(scan: phase == 'Scan des cultures'))),
+      Positioned.fill(child: Opacity(opacity: .34, child: Image.asset('assets/images/farm_aerial_scan.jpg', fit: BoxFit.cover))),
+      if (view == 'Caméra') const Positioned.fill(child: CameraOverlay()),
       Positioned(top: 16, left: 16, right: 16, child: Column(children: [_statusCard(), const SizedBox(height: 10), _viewSelector()])),
       Positioned(right: 14, top: 180, child: Column(children: [roundIcon(Icons.add), const SizedBox(height: 8), roundIcon(Icons.remove)])),
       Positioned(left: 14, right: 14, bottom: 14, child: _dashboard()),
     ])));
   }
 
-  Widget _statusCard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .94), borderRadius: BorderRadius.circular(20)), child: Column(children: [Row(children: [const Icon(Icons.circle, color: forest, size: 11), const SizedBox(width: 8), Expanded(child: Text('$phase · ${phase == 'Takeoff' ? 'Climbing $height m' : phase == 'Farm exploration' ? 'Flying over the farm' : 'North Wheat · ${progress.round()}%'}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${progress.round()}%')]), const SizedBox(height: 8), LinearProgressIndicator(value: progress / 100, color: forest, backgroundColor: mint)]));
+  Widget _statusCard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .94), borderRadius: BorderRadius.circular(20)), child: Column(children: [Row(children: [const Icon(Icons.circle, color: forest, size: 11), const SizedBox(width: 8), Expanded(child: Text('$phase · ${phase == 'Décollage' ? 'Montée à $height m' : phase == 'Exploration de la ferme' ? 'Survol de la ferme' : 'Blé Nord · ${progress.round()}%'}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${progress.round()}%')]), const SizedBox(height: 8), LinearProgressIndicator(value: progress / 100, color: forest, backgroundColor: mint)]));
   Widget _viewSelector() {
     final buttons = <Widget>[];
-    for (final name in ['Follow', 'Camera', 'Map']) {
+    for (final name in ['Suivi', 'Caméra', 'Carte']) {
       buttons.add(Expanded(child: GestureDetector(
         onTap: () => setState(() => view = name),
         child: Container(
@@ -401,14 +411,14 @@ class _FlightState extends State<FlightScreen> {
     return Row(children: buttons);
   }
   Widget roundIcon(IconData icon) => Container(decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: IconButton(onPressed: () {}, icon: Icon(icon, color: forest)));
-  Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Battery'), _metric('${height}m', 'Height'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 12), if (phase == 'Crop scanning') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Takeoff' ? null : () {}, child: const Text('Fly myself'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Takeoff' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Land now')))])]));
+  Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Batterie'), _metric('${height}m', 'Altitude'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 12), if (phase == 'Scan des cultures') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Décollage' ? null : () {}, child: const Text('Piloter moi-même'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Décollage' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Atterrir maintenant')))])]));
   Widget _metric(String value, String label) => Column(children: [Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)), Text(label, style: const TextStyle(color: muted, fontSize: 10))]);
   Widget _badge(Color color, int value) => Container(margin: const EdgeInsets.symmetric(horizontal: 4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(18)), child: Text('$value', style: TextStyle(color: color, fontWeight: FontWeight.w900)));
 }
 
 class CameraOverlay extends StatelessWidget {
   const CameraOverlay({super.key});
-  @override Widget build(BuildContext context) => IgnorePointer(child: Container(margin: const EdgeInsets.all(38), decoration: BoxDecoration(border: Border.all(color: Colors.white54, width: 2)), child: const Center(child: Text('REC 00:19   1.0×   TILT −32°\nTHERMAL + MULTISPECTRAL', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontFamily: 'monospace')))));
+  @override Widget build(BuildContext context) => IgnorePointer(child: Container(margin: const EdgeInsets.all(38), decoration: BoxDecoration(border: Border.all(color: Colors.white54, width: 2)), child: const Center(child: Text('ENREG 00:19   1.0×   INCLINAISON −32°\nTHERMIQUE + MULTISPECTRAL', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontFamily: 'monospace')))));
 }
 
 class ReportScreen extends StatelessWidget {
@@ -429,10 +439,10 @@ class ReportScreen extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-            const Text('Flight complete', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)),
+            const Text('Vol terminé', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)),
             const Text('Votre mission a été enregistrée.', style: TextStyle(color: muted)),
             const SizedBox(height: 22),
-            Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [_row('Drone', drone.name), _row('Durée', '01:24'), _row('Distance', '1.24 km'), _row('Batterie restante', '48%'), _row('Parcelle', 'North Wheat'), _row('Anomalies', '${record.alerts}')]))),
+            Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [_row('Drone', drone.name), _row('Durée', '01:24'), _row('Distance', '1.24 km'), _row('Batterie restante', '48%'), _row('Parcelle', 'Blé Nord'), _row('Anomalies', '${record.alerts}')]))),
             const Spacer(),
             PrimaryButton(label: 'Retour à l’accueil', onPressed: () { history.insert(0, record); Navigator.popUntil(context, (route) => route.isFirst); }),
           ]),
@@ -450,10 +460,10 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (history.isEmpty) return Scaffold(backgroundColor: cream, appBar: AppBar(title: const Text('My flights')), body: const Center(child: Text('Aucun vol enregistré.')));
+    if (history.isEmpty) return Scaffold(backgroundColor: cream, appBar: AppBar(title: const Text('Mes vols')), body: const Center(child: Text('Aucun vol enregistré.')));
     return Scaffold(
       backgroundColor: cream,
-      appBar: AppBar(title: const Text('My flights')),
+      appBar: AppBar(title: const Text('Mes vols')),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: history.length,
