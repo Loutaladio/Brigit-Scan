@@ -363,6 +363,7 @@ class _FlightState extends State<FlightScreen> {
   int pest = 0;
   int unhealthy = 0;
   int other = 0;
+  bool saved = false;
 
   @override
   void initState() {
@@ -379,7 +380,12 @@ class _FlightState extends State<FlightScreen> {
     });
   }
 
-  void _land() { if (!mounted) return; Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(drone: widget.drone, history: widget.history, pest: pest, unhealthy: unhealthy, other: other))); }
+  void _land() {
+    if (!mounted || saved) return;
+    saved = true;
+    widget.history.insert(0, FlightRecord(drone: widget.drone.name, date: DateTime.now(), distance: 1240, battery: battery, pest: pest, unhealthy: unhealthy, other: other));
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(drone: widget.drone, history: widget.history, pest: pest, unhealthy: unhealthy, other: other)));
+  }
   @override void dispose() { timer?.cancel(); super.dispose(); }
 
   @override
@@ -412,7 +418,7 @@ class _FlightState extends State<FlightScreen> {
     return Row(children: buttons);
   }
   Widget roundIcon(IconData icon) => Container(decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: IconButton(onPressed: () {}, icon: Icon(icon, color: forest)));
-  Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Batterie'), _metric('${height}m', 'Altitude'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 12), if (phase == 'Scan des cultures') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Décollage' ? null : () {}, child: const Text('Piloter moi-même'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Décollage' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Atterrir maintenant')))])]));
+  Widget _dashboard() => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .95), borderRadius: BorderRadius.circular(24)), child: Column(children: [Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_metric('$battery%', 'Batterie'), _metric('${height}m', 'Altitude'), _metric('$speed', 'km/h'), _metric('18', 'GPS')]), const SizedBox(height: 8), Text('Alertes détectées : ${pest + unhealthy + other}', style: const TextStyle(fontWeight: FontWeight.w800, color: red)), const SizedBox(height: 8), if (phase == 'Scan des cultures') Row(mainAxisAlignment: MainAxisAlignment.center, children: [_badge(red, pest), _badge(orange, unhealthy), _badge(violet, other)]), const SizedBox(height: 10), Row(children: [Expanded(child: OutlinedButton(onPressed: phase == 'Décollage' ? null : () {}, child: const Text('Piloter moi-même'))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: phase == 'Décollage' ? null : _land, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF8D9D9), foregroundColor: red), child: const Text('Atterrir maintenant')))])]));
   Widget _metric(String value, String label) => Column(children: [Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)), Text(label, style: const TextStyle(color: muted, fontSize: 10))]);
   Widget _badge(Color color, int value) => Container(margin: const EdgeInsets.symmetric(horizontal: 4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(18)), child: Text('$value', style: TextStyle(color: color, fontWeight: FontWeight.w900)));
 }
@@ -493,7 +499,7 @@ class ReportScreen extends StatelessWidget {
             const SizedBox(height: 22),
             Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [_row('Drone', drone.name), _row('Durée', '01:24'), _row('Distance', '1.24 km'), _row('Batterie restante', '48%'), _row('Parcelle', 'Blé Nord'), _row('Anomalies', '${record.alerts}')]))),
             const Spacer(),
-            PrimaryButton(label: 'Retour à l’accueil', onPressed: () { history.insert(0, record); Navigator.popUntil(context, (route) => route.isFirst); }),
+            PrimaryButton(label: 'Retour à l’accueil', onPressed: () { Navigator.popUntil(context, (route) => route.isFirst); }),
           ]),
         ),
       ),
