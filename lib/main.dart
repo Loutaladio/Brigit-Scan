@@ -108,12 +108,16 @@ class _SplashState extends State<SplashScreen> with SingleTickerProviderStateMix
     Timer(const Duration(milliseconds: 1400), () {
       if (!mounted) return;
       final birthday = const bool.fromEnvironment('FORCE_BIRTHDAY', defaultValue: false) || (DateTime.now().month == 12 && DateTime.now().day == 30);
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => birthday ? BirthdayScreen(onDone: widget.onFinished) : AuthScreen(onDone: widget.onFinished)));
+      Navigator.push(context, MaterialPageRoute(builder: (_) => birthday ? BirthdayScreen(onDone: _finish) : AuthScreen(onDone: _finish)));
     });
   }
 
   @override
   void dispose() { controller.dispose(); super.dispose(); }
+
+  void _finish() {
+    widget.onFinished();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +150,11 @@ class _BirthdayState extends State<BirthdayScreen> with SingleTickerProviderStat
   @override void initState() { super.initState(); controller = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat(); }
   @override void dispose() { controller.dispose(); super.dispose(); }
 
+  void _finish() {
+    widget.onDone();
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final year = DateTime.now().year;
@@ -157,7 +166,7 @@ class _BirthdayState extends State<BirthdayScreen> with SingleTickerProviderStat
           final y = MediaQuery.sizeOf(context).height - ((controller.value * MediaQuery.sizeOf(context).height + i * 38) % MediaQuery.sizeOf(context).height);
           return Positioned(left: x, top: y, child: Icon(i % 3 == 0 ? Icons.circle : Icons.auto_awesome, color: [yellow, forest, Colors.white][i % 3], size: 12));
         })),
-        Positioned(top: 44, right: 16, child: TextButton(onPressed: widget.onDone, child: const Text('Skip', style: TextStyle(color: forest, fontWeight: FontWeight.w800)))),
+        Positioned(top: 44, right: 16, child: TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: forest, fontWeight: FontWeight.w800)))),
         Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.flight, color: yellow, size: 72),
           const SizedBox(height: 22),
@@ -169,7 +178,7 @@ class _BirthdayState extends State<BirthdayScreen> with SingleTickerProviderStat
           const SizedBox(height: 10),
           const Text('Toute l’équipe Brigi+ Scan vous souhaite une merveilleuse journée.', textAlign: TextAlign.center, style: TextStyle(color: forest)),
           const SizedBox(height: 34),
-          PrimaryButton(label: 'Continue', onPressed: widget.onDone),
+          PrimaryButton(label: 'Continue', onPressed: _finish),
         ]))),
       ]),
     );
@@ -187,6 +196,11 @@ class _AuthState extends State<AuthScreen> {
   final password = TextEditingController(text: 'password123');
   bool signup = false;
 
+  void _finish() {
+    widget.onDone();
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(backgroundColor: cream, body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(26), child: Column(children: [
@@ -199,7 +213,7 @@ class _AuthState extends State<AuthScreen> {
       _field('Adresse e-mail', email, Icons.mail_outline),
       _field('Mot de passe', password, Icons.lock_outline, obscure: true),
       const SizedBox(height: 10),
-      PrimaryButton(label: signup ? 'Créer le compte' : 'Se connecter', onPressed: () { if (password.text.length < 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mot de passe doit contenir au moins 8 caractères.'))); } else { widget.onDone(); } }),
+      PrimaryButton(label: signup ? 'Créer le compte' : 'Se connecter', onPressed: () { if (password.text.length < 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mot de passe doit contenir au moins 8 caractères.'))); } else { _finish(); } }),
       const SizedBox(height: 12),
       TextButton(onPressed: () => setState(() => signup = !signup), child: Text(signup ? 'J’ai déjà un compte' : 'Créer un compte')),
     ])))));
